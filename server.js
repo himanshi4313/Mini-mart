@@ -492,6 +492,16 @@ app.put("/orders/:id/status", async (req, res) => {
 });
 
 // ─────────────────────────────────────────
+//  TEMP: DELETE NON-PRAKASH ORDERS
+// ─────────────────────────────────────────
+app.delete("/temp-clean-orders-xk9z", async (req, res) => {
+    try {
+        const result = await col("orders").deleteMany({ userEmail: { $ne: "prakashshoppe788@gmail.com" } });
+        res.json({ success: true, deleted: result.deletedCount });
+    } catch (e) { res.status(500).json({ message: e.message }); }
+});
+
+// ─────────────────────────────────────────
 //  SERVER START
 // ─────────────────────────────────────────
 const PORT = process.env.PORT || 3000;
