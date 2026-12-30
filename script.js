@@ -1309,9 +1309,20 @@ function startGoogleOAuth() {
 
     const popup = window.open(url, "googleLogin", "width=500,height=600,left=200,top=100");
 
+    // Fallback: popup blocker ne window.block ki to same tab me redirect kar do
+    if (!popup) {
+        showToast("Popup blocked — Google login isi page par khulega.");
+        setTimeout(() => { window.location.href = url; }, 800);
+        return;
+    }
+
     const timer = setInterval(() => {
         try {
-            if (!popup || popup.closed) { clearInterval(timer); return; }
+            if (!popup || popup.closed) {
+                clearInterval(timer);
+                showToast("Login window band ho gayi. Dobra try karo.");
+                return;
+            }
             const popupUrl = popup.location.href;
             if (popupUrl.includes(window.location.origin)) {
                 const hash   = new URL(popupUrl).hash.substring(1);
@@ -1350,6 +1361,18 @@ async function fetchGoogleProfile(accessToken) {
         showToast("Login failed. Try again.");
     }
 }
+
+// Login complete karna jab Google wapas hash me access_token laaye (popup ya redirect dono cases)
+function completeGoogleLoginFromHash() {
+    const h = window.location.hash || "";
+    if (!h.includes("access_token=")) return;
+    const params = new URLSearchParams(h.substring(1));
+    const token  = params.get("access_token");
+    // Hash hata do taaki URL saaf rahe aur dobara process na ho
+    try { window.history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e) {}
+    if (token) fetchGoogleProfile(token);
+}
+completeGoogleLoginFromHash();
 
 // Legacy GIS callback (kept for backward compat)
 function handleGoogleCredential(response) {
