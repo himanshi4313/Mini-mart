@@ -119,7 +119,7 @@ function renderProducts(list, targetId) {
         html += `
         <div class="card" onclick="openProductDetail('${p._id}')">
             <div class="card-img-wrap">
-                <img src="images/${p.image}" alt="${p.name}" onerror="this.src='images/default.png'">
+                <img src="${productImg(p)}" alt="${p.name}" onerror="this.src='images/default.png'">
                 ${p.discount && !hasVariants ? `<span class="offer">${p.discount}% OFF</span>` : ""}
                 ${hasVariants && p.discount ? `<span class="offer">${p.discount}% OFF</span>` : ""}
                 <button class="wish-btn" onclick="event.stopPropagation();toggleWishlist('${p._id}',this)">
@@ -281,7 +281,7 @@ function renderProductsWithMsg(targetId, query, related) {
         const unit = p.unit ? `<span class="product-unit">${p.unit}</span>` : "";
         html += `<div class="card">
             <div class="card-img-wrap">
-                <img src="images/${p.image}" alt="${p.name}" onerror="this.src='images/default.png'">
+                <img src="${productImg(p)}" alt="${p.name}" onerror="this.src='images/default.png'">
                 ${p.discount ? `<span class="offer">${p.discount}% OFF</span>` : ""}
                 <button class="wish-btn" onclick="toggleWishlist('${p._id}',this)"><i class="${hi}" style="color:${hc};"></i></button>
             </div>
@@ -398,7 +398,7 @@ function updateCartUI() {
 
         html += `
         <div class="cart-item">
-            <img src="images/${item.image}" onerror="this.src='images/default.png'" alt="${item.name}">
+            <img src="${productImg(item)}" onerror="this.src='images/default.png'" alt="${item.name}">
             <div class="cart-details">
                 <h4>${item.name}</h4>
                 <p>₹${item.price} × ${item.qty} = <b>₹${item.price * item.qty}</b></p>
@@ -1195,7 +1195,7 @@ function renderAdminInventory(products) {
             : p.price;
         html += `
         <div class="cart-item">
-            <img src="images/${p.image}" onerror="this.src='images/default.png'" alt="${p.name}">
+            <img src="${productImg(p)}" onerror="this.src='images/default.png'" alt="${p.name}">
             <div class="cart-details">
                 <h4>${p.name}</h4>
                 <p>${p.category} | Stock: ${p.stock}</p>
@@ -1267,6 +1267,41 @@ function saveProductAction() {
         .catch(() => showToast("Failed to save product"));
 }
 
+// Bulk CSV import — admin panel
+function bulkImportAction() {
+    const text = (document.getElementById("bulkCsv").value || "").trim();
+    if (!text) { showToast("Paste CSV lines first"); return; }
+
+    const products = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(line => {
+        const parts = line.split(",").map(s => s.trim());
+        return {
+            name:     parts[0] || "",
+            category: parts[1] || "",
+            price:    parseFloat(parts[2]) || 0,
+            discount: parseFloat(parts[3]) || 0,
+            stock:    parseInt(parts[4]) || 0,
+            image:    parts[5] || "default.png",
+            unit:     parts[6] || ""
+        };
+    }).filter(p => p.name && p.price);
+
+    if (!products.length) { showToast("Koi valid line nahi mili (name aur price zaroori)"); return; }
+
+    fetch("/products/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ products })
+    })
+    .then(r => r.json())
+    .then(d => {
+        document.getElementById("bulkResult").textContent = `Added: ${d.added}, Skipped (duplicate): ${d.skipped}`;
+        showToast(`Bulk import done — added ${d.added} ✅`);
+        document.getElementById("bulkCsv").value = "";
+        loadAllData();
+    })
+    .catch(() => showToast("Bulk import failed"));
+}
+
 function resetProductForm() {
     editProductId = null;
     ["pName","pPrice","pStock","pIdentity","pUnit"].forEach(id => {
@@ -1287,6 +1322,12 @@ function deleteProduct(id) {
         .then(r => r.json())
         .then(() => { showToast("Product deleted"); loadAllData(); })
         .catch(() => showToast("Failed to delete"));
+}
+
+// Image helper — filename bhi, direct https URL bhi chale
+function productImg(p) {
+    if (!p || !p.image) return "images/default.png";
+    return /^https?:\/\//i.test(p.image) ? p.image : "images/" + p.image;
 }
 
 // ─────────────────────────────────────────
@@ -1832,7 +1873,7 @@ function showSearchSuggestions(val) {
     box.innerHTML = matches.map(p => {
         const price = p.discount ? Math.round(p.price - p.price * p.discount / 100) : p.price;
         return `<div class="sug-item" onclick="selectSuggestionProduct('${p.name.replace(/'/g,"\\'")}')">
-            <img src="images/${p.image}" onerror="this.src='images/default.png'" alt="">
+            <img src="${productImg(p)}" onerror="this.src='images/default.png'" alt="">
             <div>
                 <div class="sug-name">${p.name}</div>
                 <div class="sug-price">Rs.${price}</div>
@@ -2039,7 +2080,7 @@ function openProductDetail(productId) {
     pdQtyVal     = 1;
 
     // Image
-    document.getElementById("pdImage").src = `images/${p.image}`;
+    document.getElementById("pdImage").src = productImg(p);
     document.getElementById("pdImage").onerror = function(){ this.src = "images/default.png"; };
 
     // Category + Name
