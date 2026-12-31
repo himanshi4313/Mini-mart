@@ -574,19 +574,6 @@
         <button class="go-to-form-btn" onclick="document.getElementById('adminProductForm').scrollIntoView({behavior:'smooth'})">
           <i class="fa-solid fa-plus"></i> Add Product
         </button>
-        <!-- Bulk Add — ek saath kai products -->
-        <div class="checkout-form" id="adminBulkForm" style="margin:28px 0 20px;">
-          <h4 style="margin-top:0;color:var(--primary-color);font-size:16px;"><i class="fa-solid fa-layer-group"></i> Bulk Add Products</h4>
-          <p style="font-size:12px;color:#777;margin:4px 0 8px;">
-            Har line me ek product, isi order me:<br>
-            <b>name, category, price, discount, stock, image, unit</b><br>
-            Example: <code>Aashirvaad Atta, Grocery, 320, 0, 20, atta.jpg, 5kg</code><br>
-            Image me filename (repo wali) ya poora https:// URL — dono chalega. Category/stock/unit optional, name aur price zaroori.
-          </p>
-          <textarea id="bulkCsv" rows="8" placeholder="Aashirvaad Atta, Grocery, 320, 0, 20, atta.jpg, 5kg&#10;Fortune Oil, Grocery, 150, 5, 15, oil.jpg, 1L" style="width:100%;padding:10px;border:1.5px solid #e5e7eb;border-radius:10px;font-size:13px;font-family:monospace;"></textarea>
-          <button class="place-order-btn" onclick="bulkImportAction()" style="margin-top:10px;"><i class="fa-solid fa-upload"></i> Import All</button>
-          <span id="bulkResult" style="margin-left:10px;font-weight:700;color:#0c831f;"></span>
-        </div>
         <div class="checkout-form" id="adminProductForm" style="margin:28px 0 20px;">
           <h4 id="formTitle" style="margin-top:0;color:var(--primary-color);font-size:16px;"><i class="fa-solid fa-plus-circle"></i> Add New Product</h4>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
@@ -603,7 +590,7 @@
             <div><label>Price (Rs.)</label><input type="number" id="pPrice" placeholder="Original price"></div>
             <div><label>Discount (%)</label><input type="number" id="pDiscount" value="0"></div>
             <div><label>Stock Qty</label><input type="number" id="pStock" placeholder="Available qty"></div>
-            <div><label>Image Filename</label><input type="text" id="pIdentity" placeholder="oil.jpg"></div>
+            <div><label>Image — filename ya poora https link</label><input type="text" id="pIdentity" placeholder="oil.jpg ya https://..."></div>
             <div><label>Unit (optional)</label><input type="text" id="pUnit" placeholder="e.g. 1L, 500ml, 5kg"></div>
           </div>
           <!-- VARIANTS — Blinkit style -->

@@ -316,34 +316,6 @@ app.post("/products", async (req, res) => {
     } catch (e) { res.status(500).json({ message: e.message }); }
 });
 
-app.post("/products/bulk", async (req, res) => {
-    try {
-        const rows = Array.isArray(req.body && req.body.products) ? req.body.products : [];
-        const valid = rows.filter(r => r && r.name && r.price);
-        if (!valid.length) return res.status(400).json({ message: "No valid rows (name and price required)" });
-
-        const existing = await col("products").find({}, { projection: { name: 1 } }).toArray();
-        const existingNames = new Set(existing.map(p => String(p.name).trim().toLowerCase()));
-
-        const docs = valid
-            .filter(r => !existingNames.has(String(r.name).trim().toLowerCase()))
-            .map(r => ({
-                name: String(r.name).trim(),
-                price: Number(r.price) || 0,
-                stock: Number(r.stock) || 0,
-                image: r.image || "default.png",
-                discount: Number(r.discount) || 0,
-                category: r.category || "",
-                unit: r.unit || "",
-                variants: Array.isArray(r.variants) ? r.variants : [],
-                createdAt: new Date()
-            }));
-
-        if (docs.length) await col("products").insertMany(docs);
-        res.json({ success: true, added: docs.length, skipped: valid.length - docs.length });
-    } catch (e) { res.status(500).json({ message: e.message }); }
-});
-
 app.put("/products/:id", async (req, res) => {
     try {
         await col("products").updateOne(

@@ -1267,41 +1267,6 @@ function saveProductAction() {
         .catch(() => showToast("Failed to save product"));
 }
 
-// Bulk CSV import — admin panel
-function bulkImportAction() {
-    const text = (document.getElementById("bulkCsv").value || "").trim();
-    if (!text) { showToast("Paste CSV lines first"); return; }
-
-    const products = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(line => {
-        const parts = line.split(",").map(s => s.trim());
-        return {
-            name:     parts[0] || "",
-            category: parts[1] || "",
-            price:    parseFloat(parts[2]) || 0,
-            discount: parseFloat(parts[3]) || 0,
-            stock:    parseInt(parts[4]) || 0,
-            image:    parts[5] || "default.png",
-            unit:     parts[6] || ""
-        };
-    }).filter(p => p.name && p.price);
-
-    if (!products.length) { showToast("Koi valid line nahi mili (name aur price zaroori)"); return; }
-
-    fetch("/products/bulk", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ products })
-    })
-    .then(r => r.json())
-    .then(d => {
-        document.getElementById("bulkResult").textContent = `Added: ${d.added}, Skipped (duplicate): ${d.skipped}`;
-        showToast(`Bulk import done — added ${d.added} ✅`);
-        document.getElementById("bulkCsv").value = "";
-        loadAllData();
-    })
-    .catch(() => showToast("Bulk import failed"));
-}
-
 function resetProductForm() {
     editProductId = null;
     ["pName","pPrice","pStock","pIdentity","pUnit"].forEach(id => {
