@@ -1289,6 +1289,65 @@ function deleteProduct(id) {
         .catch(() => showToast("Failed to delete"));
 }
 
+// ─────────────────────────────────────────
+//  BACK-BUTTON HISTORY LAYER (app/PWA me proper back)
+//  Page ya modal khulne par ek history entry ban jaati hai,
+//  back dabane par modal band / pichla page khulta hai, app bahar nahi jaati.
+// ─────────────────────────────────────────
+(function () {
+    let currentPage = "home";
+
+    // switchPage ko wrap karo — page change par history push
+    const originalSwitchPage = switchPage;
+    switchPage = function (pageId, element) {
+        if (pageId !== currentPage) {
+            try { history.pushState({ page: pageId }, "", location.pathname + "#" + pageId); } catch (e) {}
+            currentPage = pageId;
+        }
+        originalSwitchPage(pageId, element);
+    };
+
+    // Modal/open-overlay functions ko wrap karo — khulne par history push
+    const modalOpeners = [
+        "openProductDetail", "openGoogleLogin", "openLocationModal",
+        "openSettings", "openAboutModal", "openHelpSupport",
+        "showPrivacyPolicy", "openNotifications", "openWishlist", "showMyOrders"
+    ];
+    modalOpeners.forEach(name => {
+        if (typeof window[name] === "function") {
+            const orig = window[name];
+            window[name] = function () {
+                try { history.pushState({ page: currentPage, overlay: name }, "", location.pathname + "#" + name); } catch (e) {}
+                return orig.apply(this, arguments);
+            };
+        }
+    });
+
+    // Back dabane par: pehle khula modal band karo, warna history ke page par jao
+    const OVERLAY_IDS = [
+        "productDetailModal", "googleLoginModal", "locationModal",
+        "settingsModal", "privacyModal", "aboutModal", "helpModal",
+        "adminAuthModal", "notifPanel", "wishlistModal"
+    ];
+    window.addEventListener("popstate", function () {
+        let closedOverlay = false;
+        OVERLAY_IDS.forEach(id => {
+            const el = document.getElementById(id);
+            if (el && el.style.display !== "none") { el.style.display = "none"; closedOverlay = true; }
+        });
+        if (closedOverlay) return;
+
+        const st = (history.state && history.state.page) ? history.state.page : "home";
+        currentPage = st;
+        originalSwitchPage(st, null);
+        const activeMap = { home: 0, category: 1, cart: 2, orders: 3, wishlist: 4, admin: 5 };
+        const idx = activeMap[st];
+        const items = document.querySelectorAll(".nav-item");
+        items.forEach(n => n.classList.remove("active"));
+        if (idx !== undefined && items[idx]) items[idx].classList.add("active");
+    });
+})();
+
 // Image helper — filename bhi, direct https URL bhi chale
 function productImg(p) {
     if (!p || !p.image) return "images/default.png";
